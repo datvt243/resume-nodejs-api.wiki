@@ -10,4 +10,4 @@
 - [Contributing](Contributing)
 
 ---
-[Live API](https://nodejs-resume-api-ts.onrender.com) · [Issues](https://github.com/datvt243/nodejs-resume-api-ts/issues)
+[Live API](https://nodejs-resume-api-ts.onrender.com) · [Issues](https://github.com/datvt243/resume-nodejs-api/issues)
