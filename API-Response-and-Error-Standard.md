@@ -1,8 +1,20 @@
 # API Response & Error Standard
 
+> **Shared standard for 3 projects.** This file is identical in
+> [`resume-nodejs-api`](https://github.com/datvt243/resume-nodejs-api) (API),
+> [`resume-vuejs-website`](https://github.com/datvt243/resume-vuejs-website) (dashboard client) and
+> [`datvt243.github.io`](https://github.com/datvt243/datvt243.github.io) (portfolio, Nuxt).
+> Online copy: [wiki page](https://github.com/datvt243/resume-nodejs-api/wiki/API-Response-and-Error-Standard).
+> **A change to this file goes into all 3 repos and the wiki in the same round**. Don't let one copy drift.
+
 **Status**: Adopted target. The backend is being migrated to it in phases (see [Rollout](#rollout)), so until each phase ships, see [Current deviations](#current-deviations) for what the live API still does.
-**Source**: the response/error-handling audit, [#271](https://github.com/datvt243/resume-nodejs-api/issues/271). Wiki tracking issue: [#272](https://github.com/datvt243/resume-nodejs-api/issues/272).
-**Applies to**: every `resume-nodejs-api` endpoint, plus every client that calls it: [`resume-vuejs-website`](https://github.com/datvt243/resume-vuejs-website) and [`datvt243.github.io`](https://github.com/datvt243/datvt243.github.io).
+**Source**: response/error-handling audit [resume-nodejs-api#271](https://github.com/datvt243/resume-nodejs-api/issues/271) · tracking [resume-nodejs-api#272](https://github.com/datvt243/resume-nodejs-api/issues/272) · client sync [resume-vuejs-website#252](https://github.com/datvt243/resume-vuejs-website/issues/252), [datvt243.github.io#244](https://github.com/datvt243/datvt243.github.io/issues/244).
+
+| Project | Sections that apply |
+|---|---|
+| `resume-nodejs-api` | §1–§4, Rollout, Current deviations |
+| `resume-vuejs-website` | §1–§3 (what to expect), §5 client rules |
+| `datvt243.github.io` | §1–§3, §5 client rules (calls to the API), §6 its own Nitro routes |
 
 ---
 
@@ -104,6 +116,7 @@ The status is **derived from the code**. Both live in one map in `src/errors/App
 | `RATE_LIMITED` | 429 | Rate limit exceeded |
 | `INTERNAL_SERVER_ERROR` | 500 | Unexpected error |
 | `SERVICE_UNAVAILABLE` | 503 | DB/Redis timeout or unavailable |
+| `UPSTREAM_ERROR` | 502 | An upstream service called by a server route failed (Nitro routes, see §6) |
 
 Adding a code means adding it to the map, adding its i18n message key, and adding a row here, in the same PR.
 
@@ -244,6 +257,19 @@ These apply to `resume-vuejs-website`, `datvt243.github.io` and any future clien
 | C4 | Lists read `data` (an array) + `meta`. Never assume `data.items`. |
 | C5 | A failed `$fetch`/axios call to the public profile (`404 NOT_FOUND`) is handled explicitly (empty state / error page). It must not bubble up as an unhandled 500 or be cached as success. |
 | C6 | During the transition, read **both** shapes (`err.error?.message ?? err.message`, `err.error?.details ?? err.errors`), so the client works before and after the backend phase 5 release. |
+
+
+---
+
+## 6. Own server routes of a client (Nitro / `datvt243.github.io`)
+
+The portfolio's own `server/api/*` routes are not part of the Resume API, but they should speak the same language:
+
+| # | Rule |
+|---|---|
+| N1 | Use the same status meanings as §2. An upstream failure (Resume API, GitHub, blog source) is **502**, an upstream timeout is **503**, and an unknown slug/post is **404**, never 500. |
+| N2 | `throw createError({ statusCode, statusMessage, data: { code } })` with a `code` from §3 (`NOT_FOUND`, `SERVICE_UNAVAILABLE`, …). Add `UPSTREAM_ERROR` (502) for upstream failures. |
+| N3 | Every `$fetch` to the Resume API is wrapped in try/catch. Error results are **never cached** (`defineCachedEventHandler`). |
 
 ---
 
