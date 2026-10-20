@@ -9,6 +9,7 @@ Node.js/TypeScript REST API for managing candidate CVs/resumes: JWT auth (cookie
 - **[Getting Started](Getting-Started)** — clone, env setup, run locally (or via Docker), all npm scripts
 - **[Architecture](Architecture)** — project structure, request/middleware flow, module layout
 - **[API Reference](API-Reference)** — every endpoint, grouped by area
+- **[API Response & Error Standard](API-Response-and-Error-Standard)** — response envelope, status codes, error-code catalog, backend + client rules, rollout
 - **[Authentication](Authentication)** — JWT (cookie + Bearer) flow, CSRF, token blacklist, session revocation, i18n messages
 - **[Data Models](Data-Models)** — Candidate + CV sections + Application/Profile/Visit, multi-language content shape, soft-delete
 - **[Security](Security)** — protections in place, invariants, past incidents and fixes

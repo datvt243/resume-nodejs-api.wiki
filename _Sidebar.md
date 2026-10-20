@@ -3,6 +3,7 @@
 - [Getting Started](Getting-Started)
 - [Architecture](Architecture)
 - [API Reference](API-Reference)
+- [API Response & Error Standard](API-Response-and-Error-Standard)
 - [Authentication](Authentication)
 - [Data Models](Data-Models)
 - [Security](Security)
