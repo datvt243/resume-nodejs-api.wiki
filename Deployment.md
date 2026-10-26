@@ -11,6 +11,8 @@ Two GitHub Actions workflows:
 
 Live URL: `https://nodejs-resume-api-ts.onrender.com`
 
+The server shuts down gracefully on `SIGTERM` (Render/Docker restarts): it stops accepting connections, closes MongoDB and Redis, and force-exits after 10 s.
+
 ## Branching model: `staging` → `main`, two tiers
 
 This replaced an earlier `develop` → `main` model on 2026-08-30. See `CONTRIBUTING.md` at the repo root for the full rationale; summary:
@@ -53,7 +55,9 @@ The app depends on the full `puppeteer` package (not `puppeteer-core`), which do
 Error: The browser folder (.../chrome-linux64) exists but the executable (.../chrome) is missing
 ```
 
-**Fix**: on Render's dashboard, use **Manual Deploy → "Clear build cache & deploy"**. This has happened at least once and self-resolved on a subsequent deploy without intervention, but don't assume that will always happen — clear the cache if a deploy fails with this error.
+Since #298, `.puppeteerrc.cjs` sets `cacheDirectory` to `.cache/puppeteer` inside the project — Render's native Node runtime only ships the project dir, so the default `~/.cache/puppeteer` filled at build time was missing at runtime ("Could not find Chrome").
+
+**Fix** for a corrupted cache: on Render's dashboard, use **Manual Deploy → "Clear build cache & deploy"**. This has happened at least once and self-resolved on a subsequent deploy without intervention, but don't assume that will always happen — clear the cache if a deploy fails with this error.
 
 ## Environment variables on Render
 

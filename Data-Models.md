@@ -6,15 +6,15 @@ All models use Mongoose with `timestamps: true`. Every CV section, `Application`
 |---|---|
 | `Candidate` | `email`, `password` (bcrypt hash, never returned by the API), `firstName`, `lastName`, `gender`, `marital`, `birthday`, `address`, `phone`, `introduction` ({vi,en}), `socialMedia`, `slug` (vanity public-profile URL, unique/sparse), `cvFile` (`{ originalName, uploadedAt }` metadata for the uploaded PDF résumé), `isPublic` (default `true` — gates whether `GET /api/me/:slug-or-email` returns anything at all), `emailVerified` (default `false`, informational only) |
 | `generalInformation` | `candidateId`, `positionDesired`, `career` ({vi,en}), `levelCurrent`, `levelDesired`, `salaryDesired`, `education`, `yearsOfExperience`, `workLocation`, `workForm`, `openToWork`, `careerGoal` ({vi,en}), `personalSkills[]`, `professionalSkills[]`, `professionalSkillsGroup[]`, `foreignLanguages[]` |
-| `Experience` | `candidateId`, `company`, `position`, `startDate`, `endDate`, `isCurrent`, `description` ({vi,en}), `skills[]` |
+| `Experience` | `candidateId`, `company`, `position`, `startDate`, `endDate`, `isCurrent`, `description` ({vi,en}), `skills[]`, `isCareerBreak`, `careerBreakType` (LinkedIn-style: `careerTransition`, `caregiving`, `fullTimeParenting`, …) |
 | `Education` | `candidateId`, `school`, `major`, `startDate`, `endDate`, `isCurrent`, `description` ({vi,en}) |
 | `Project` | `candidateId`, `name`, `position`, `description` ({vi,en}), `technology[]`, `startDate`, `endDate`, `isWorking`, `images[]`, `link` |
 | `Certificate` | `candidateId`, `name`, `organization`, `startDate`, `endDate`, `isNoExpiration`, `link`, `images[]`, `description` ({vi,en}) |
 | `Award` | `candidateId`, `name`, `organization`, `issueDate`, `link`, `images[]`, `description` ({vi,en}) |
 | `Reference` | `candidateId`, `fullName`, `phone`, `company`, `position` |
-| `Application` | `candidateId`, `company`, `position`, `appliedDate`, `status` (`applied`\|`interview`\|`offer`\|`rejected`, default `applied`), `note`, `jobLink` — private job-application tracker, never exposed via the public profile |
+| `Application` | `candidateId`, `company`, `position`, `appliedDate`, `status` (`applied`\|`interview`\|`offer`\|`rejected`, default `applied`), `note`, `jobLink`, `profileId` (the CV profile sent — must be the candidate's own non-deleted profile on create/update, else 400; `null`/`''` unlinks; kept if the profile is deleted later) — private job-application tracker, never exposed via the public profile |
 | `Profile` | `candidateId`, `name`, `educationIds[]`, `experienceIds[]`, `projectIds[]`, `certificateIds[]`, `awardIds[]`, `referenceIds[]` — a named subset used to filter what a public share link shows |
-| `Visit` | `candidateId`, `ip`, `location` — one document per public-profile visit (analytics only) |
+| `Visit` | `candidateId`, `ip`, `location`, `referrer` (hostname only, nullable), `profileId` (owned profile shown, nullable) — one document per public-profile visit (analytics only) |
 
 **Reusable sub-schemas** (`models/part/index.ts`): `foreignLanguageSchema`, `professionalSkillsSchema`, `personalSkills`, `socialMediaSchema`, `localizedTextSchema`.
 

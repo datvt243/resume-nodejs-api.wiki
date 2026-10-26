@@ -6,7 +6,9 @@
 - **Refresh token**: signed with `TOKEN_REFRESH`, expiry `TOKEN_REFRESH_EXP_IN` (defaults to `7d` if unset).
 - Both carry `{ _id: candidateId }` as the payload.
 - On login/refresh, both tokens are set as httpOnly cookies **and** returned in the response body (dual, transitional — issue #119).
-- `POST /auth/refresh` rotates both tokens and blacklists the old refresh token — reusing a rotated-out refresh token is rejected.
+- `POST /auth/refresh` rotates both tokens and blacklists the old refresh token (value `rotated:<unix s>`) — reusing a rotated-out refresh token is rejected with 403.
+- **Reuse detection** (#165): if a rotated-away refresh token is presented again more than **10 s** after its rotation (i.e. not two tabs refreshing concurrently), it's treated as stolen and every session of that candidate is revoked — same mechanism as logout-all (`utils/sessionRevocation.ts`). It fires once: a token already older than the last revocation doesn't re-trigger it, so an old stolen token can't keep logging the owner out. The response is identical to any other revoked token.
+- Rotation is claimed atomically before minting (#262), and refresh tokens carry a random `jti`, so two tokens issued in the same second never collide.
 
 Until 2026-08-21, `TOKEN_EXP_IN` was declared but never actually passed to the JWT signer, so both tokens silently defaulted to a 1-hour expiry each. Fixed; both now honor their configured/default expiries independently.
 
@@ -25,7 +27,7 @@ The auth cookies use `sameSite: 'none'` + `secure: true` (needed because the rea
 
 ## Token blacklist
 
-`utils/tokenBlacklist.ts` — Redis-backed with an in-memory `Map` fallback if Redis is unavailable. TTL matches the token's remaining lifetime. A background cleanup job runs every 60s for the in-memory fallback path.
+`utils/tokenBlacklist.ts` — key `blacklist:{token}`, value `revoked` or `rotated:<unix s>`; Redis-backed with an in-memory `Map` fallback if Redis is unavailable. TTL matches the token's remaining lifetime. A background cleanup job runs every 60s for the in-memory fallback path.
 
 ## `verifyToken` middleware
 

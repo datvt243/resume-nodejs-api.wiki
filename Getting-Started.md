@@ -20,7 +20,7 @@ npm run env:setup   # cp .env.example .env, then fill in real values
 
 ```
 NODE_ENV=development
-LOCAL_PORT=3001              # prod uses 3008
+LOCAL_PORT=3001              # unset → 3001 dev / 3008 prod
 MONGO_URI=...                # full URI, or use MONGOBD_USER + MONGOBD_PASSWORD
 MONGOBD_USER=...
 MONGOBD_PASSWORD=...
@@ -41,20 +41,22 @@ CORS_ORIGIN=...              # comma-separated allow-list, REQUIRED for the http
 
 ```bash
 npm run dev                  # ts-node + nodemon hot reload (port 3001)
-npm run build                # tsc + copy views/public → dist/
+npm run build                # tsc + copy public → dist/ (this is the typecheck)
 npm start                    # build + NODE_ENV=production node dist/server.js
 npm test                     # jest --passWithNoTests
+npx jest <path>              # one test file
+npm run lint                 # eslint . (type-aware flat config); lint:fix to autofix
 
 npm run env:setup            # cp .env.example .env
 npm run env:dev              # cp .env.development .env
 npm run env:prod             # cp .env.production .env
-npm run copy                 # copy views + public to dist/ (post-build fix, runs automatically as part of build)
+npm run copy                 # cp -R ./src/public ./dist/ (runs as part of build; re-run if static files/uploads break in prod)
 
 npm run migrate:localize-text  # one-off migration: wraps existing plain-string CV content
                                 # into { vi, en } — see Data Models. Idempotent, safe to re-run.
 ```
 
-There is **no `npm run lint` script** despite `.eslintrc.cjs` existing in the repo — don't assume it works.
+Set `CI_NO_CHROME=1` to skip the real-Puppeteer ATS integration test on machines without Chrome.
 
 ## Running with Docker instead
 
@@ -79,6 +81,7 @@ Redis is intentionally not containerized in either stack — the app already fal
 ```bash
 curl http://localhost:3001/health
 # {"status":"ok","timestamp":"...","uptime":...}
+# /health is also exempt from the production HTTP→HTTPS redirect
 ```
 
 Swagger UI is available at `http://localhost:3001/api-docs` (raw spec at `/api-docs.json`).

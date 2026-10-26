@@ -8,18 +8,19 @@
 - **Token blacklist + session revocation**: Redis (`blacklist:{token}` key, TTL = remaining token lifetime) with in-memory fallback, plus a separate per-candidate "invalidated before" timestamp for logout-all — see [Authentication](Authentication).
 - **CSRF**: double-submit check required whenever a state-changing request authenticated purely off the httpOnly cookie (no Bearer header) — see [Authentication](Authentication).
 - **CORS**: `CORS_ORIGIN`-driven allow-list with `credentials: true`, fail-closed in production when unset — **this replaced a previous `origin: '*'` in every environment**, fixed alongside the httpOnly-cookie auth work (issue #119).
+- **HTTP hardening**: helmet security headers (CORP relaxed to `cross-origin` so the SPA can embed `public/` files), explicit 1 MB body limit on JSON + URL-encoded parsers, and a 308 HTTP→HTTPS redirect in production based on `x-forwarded-proto` (deliberately not `trust proxy`, which would also change `req.ip`).
+- **Refresh-token reuse detection**: a rotated-away refresh token reused after a 10 s grace window revokes every session of that candidate — see [Authentication](Authentication).
+- **Errors don't leak internals**: unexpected error messages and stacks are hidden in production; every error goes through `sendError`.
 - **Rate limiting**: Redis-backed, 100 req/15min general / 150 req/15min on `/auth/*`; falls back to in-memory on Redis failure.
 - **Ownership enforcement**: every authenticated write is scoped to `req.user._id` from the verified JWT — never a client-supplied id. Enforced centrally in `verifyToken.middleware.ts` (forces `req.body.candidateId`) plus an explicit existing-document ownership check in `baseUpdateDocument`/`baseDeleteDocument` (`services/index.ts`), which since issue #136 also excludes already-soft-deleted documents from that check.
 
 ## Known gaps (not yet fixed)
 
-- **No request body size limit** on `bodyParser.json()` (`server.ts`) — DoS risk via oversized payloads.
-- **No HTTP security headers** (Helmet not installed).
-- **No HTTPS/HSTS enforcement** at the app layer (relies entirely on Render's edge).
 - **Uploaded/generated personal files are reachable unauthenticated via `express.static`** — anything written under `public/` (PDF exports, uploaded CV PDFs, CV-section images) is served with no auth check at the static-file layer, only at the API routes that also happen to serve the same data (e.g. `GET /candidate/cv-file` is authenticated, but the same file sitting in `public/uploads/cv/` is fetchable by anyone who can guess or obtain the filename). Confirmed live for both PDF export output and uploaded CVs.
-- **PDF export's Chrome executable path is still effectively hardcoded** in `services/createPDF.ts` — works today because Docker installs Chromium via `apt` at the expected path (with `PUPPETEER_EXECUTABLE_PATH` set) and Render's own environment happens to have it where Puppeteer expects, but nothing makes this robust to an arbitrary CI/Docker/serverless environment; a proper fix (dynamic `puppeteer.executablePath()` resolution or an explicit required env var) hasn't landed.
 - **`auth.service.ts`'s register path skips Mongoose model-level validation before save** (a `TODO` comment marks this in the code) — write path isn't fully validated beyond the Joi layer.
-- **No `npm run lint` script** despite `.eslintrc.cjs` existing in the repo.
+- **Lint isn't a CI gate**: `npm run lint` exists (type-aware ESLint 9) but `main` still carries pre-existing lint errors, so CI doesn't run it; `/release` only reports lint against the `main` baseline.
+
+Fixed since v1.7.0: request body size limit, HTTP security headers (helmet), HTTPS redirect, and Puppeteer's Chrome path (now `PUPPETEER_EXECUTABLE_PATH` when set, else Puppeteer's own download kept under `.cache/puppeteer` in the project via `.puppeteerrc.cjs`).
 
 ## Incident history
 
